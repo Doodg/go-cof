@@ -18,6 +18,15 @@ fbq('track', 'PageView');
 src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
+<!-- Microsoft Clarity -->
+<script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "zlakd7mu5a");
+</script>
+<!-- End Microsoft Clarity -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Your Cart – Tesla Coffee</title>
@@ -266,6 +275,21 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
 
   renderCart();
 
+  // InitiateCheckout fires once here, the moment the cart/checkout page opens —
+  // not when "Confirm Order" is clicked (that's Purchase only). Browser pixel +
+  // server CAPI (via track_event) share the same event_id so Meta dedupes them.
+  (function fireInitiateCheckoutOnce() {
+    const cart = getCart();
+    if (!cart.length) return;
+    const icEventId = generateEventId();
+    const icValue = cartSubtotal();
+    const icContentIds = cart.map(i => i.id).filter(Boolean);
+    if (typeof fbq !== 'undefined') {
+      fbq('track', 'InitiateCheckout', { value: icValue, currency: 'EGP', num_items: cartCount(), content_type: 'product' }, { eventID: icEventId });
+    }
+    sendMetaTrackEvent('InitiateCheckout', icEventId, { value: icValue, currency: 'EGP', contentIds: icContentIds });
+  })();
+
   // وقت تحميل الصفحة — بنقارنه بوقت إرسال الطلب عشان نكتشف طلبات بتتبعت فوراً
   // من غير ما حد يقرأ الصفحة فعلاً (سكريبت بيبعت مباشرة للـ API من غير ما يفتح الموقع أصلاً).
   const __pageLoadedAt = Date.now();
@@ -350,14 +374,6 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
     const govText = govCode === 'other' ? govOther : document.getElementById('fgov').selectedOptions[0].text;
 
     const contentIds = cart.map(i => i.id).filter(Boolean);
-    if (typeof fbq !== 'undefined') {
-      fbq('track', 'InitiateCheckout', {
-        value: total,
-        currency: 'EGP',
-        num_items: cartCount(),
-        content_type: 'product'
-      }, { eventID: String(orderId) });
-    }
 
     const itemsText = cart.map(i => {
       const opts = Object.values(i.options || {}).filter(Boolean).join(", ");

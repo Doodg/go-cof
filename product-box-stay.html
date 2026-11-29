@@ -18,6 +18,15 @@ fbq('track', 'PageView');
 src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
+<!-- Microsoft Clarity -->
+<script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "zlakd7mu5a");
+</script>
+<!-- End Microsoft Clarity -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>بوكس خليك في المود – Tesla Coffee</title>
@@ -122,6 +131,7 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
       <span class="pdp-price-old">LE 470.00</span>
       <span class="pdp-price" id="pdpPrice">LE 420.00</span>
     </div>
+    <p class="pdp-total-note" id="pdpTotalNote">الإجمالي شامل الشحن: <strong id="pdpTotalValue">—</strong></p>
     <a href="#reviews" class="pdp-rating-link"><span data-stars-avg="4.7"></span><span>20 مراجعة</span></a>
 
     <div class="pdp-field">
@@ -253,13 +263,22 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
     return node;
   }
 
+  function updateTotalWithShipping() {
+    const subtotal = currentUnitPrice() * qty;
+    const shipping = shippingFee(subtotal, 'cairo');
+    const totalEl = document.getElementById('pdpTotalValue');
+    if (totalEl) totalEl.textContent = 'LE ' + (subtotal + (shipping || 0)).toFixed(2);
+  }
+
   function updatePrice() {
     document.getElementById('pdpPrice').textContent = 'LE ' + currentUnitPrice().toFixed(2);
+    updateTotalWithShipping();
   }
 
   function changeQty(delta) {
     qty = Math.max(1, Math.min(10, qty + delta));
     document.getElementById('qtyDisplay').textContent = qty;
+    updateTotalWithShipping();
   }
 
   function collectOptions() {
@@ -277,6 +296,8 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
     return options;
   }
 
+  updateTotalWithShipping();
+
   function addItemToCart(buyNow) {
     const unitPrice = currentUnitPrice();
     const item = {
@@ -291,12 +312,12 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
 
     const eventId = generateEventId();
     if (typeof fbq !== 'undefined') {
-      fbq('track', buyNow ? 'InitiateCheckout' : 'AddToCart', {
+      fbq('track', 'AddToCart', {
         value: unitPrice * qty, currency: 'EGP',
         content_name: PRODUCT.name, content_type: 'product', num_items: qty
       }, { eventID: eventId });
     }
-    sendMetaTrackEvent(buyNow ? 'InitiateCheckout' : 'AddToCart', eventId, {
+    sendMetaTrackEvent('AddToCart', eventId, {
       value: unitPrice * qty, currency: 'EGP', contentIds: [PRODUCT.id]
     });
 
