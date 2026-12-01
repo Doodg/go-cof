@@ -118,7 +118,7 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
       </div>
       <div class="form-group">
         <label>Phone Number</label>
-        <input type="tel" id="fphone" placeholder="01xxxxxxxxx" inputmode="numeric" autocomplete="tel" maxlength="11" required>
+        <input type="tel" id="fphone" placeholder="01xxxxxxxxx" inputmode="tel" autocomplete="tel" maxlength="17" required>
         <div class="field-error-msg" id="fphone-error">Please check your phone number (11 digits, starting with 010, 011, 012, or 015)</div>
       </div>
       <div class="form-group">
@@ -156,6 +156,10 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
   </div>
 </section>
 
+<div class="sticky-buy">
+  <button class="btn btn-olive" id="stickySubmitBtn" onclick="submitCheckout()">Confirm Order</button>
+</div>
+
 <footer class="site-footer">
   <p class="footer-copy">Tesla Coffee 2026 — <a href="https://wa.me/201117180333" style="color:var(--cream);">WhatsApp</a></p>
 </footer>
@@ -167,13 +171,16 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
     const emptyEl = document.getElementById('cartEmpty');
     const contentEl = document.getElementById('cartContent');
 
+    const stickyBar = document.querySelector('.sticky-buy');
     if (cart.length === 0) {
       emptyEl.style.display = 'block';
       contentEl.style.display = 'none';
+      if (stickyBar) stickyBar.style.display = 'none';
       return;
     }
     emptyEl.style.display = 'none';
     contentEl.style.display = 'block';
+    if (stickyBar) stickyBar.style.removeProperty('display');
 
     itemsEl.innerHTML = cart.map((item, i) => {
       const optsText = Object.values(item.options || {}).filter(Boolean).join(' · ');
@@ -299,8 +306,7 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
   window.addEventListener('pageshow', function (event) {
     if (event.persisted) {
       isSubmitting = false;
-      const btn = document.getElementById('submitBtn');
-      if (btn) { btn.disabled = false; btn.textContent = "Confirm Order"; }
+      setSubmitButtonsState(false, "Confirm Order");
       renderCart();
     }
   });
@@ -311,6 +317,23 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
     return str.replace(/[٠-٩۰-۹]/g, d => arabicMap[d] || persianMap[d] || d);
   }
 
+  // Accepts +20 / 0020 / 01xxxxxxxxx and normalizes them all to the local
+  // 01xxxxxxxxx form before validation and before sending to the backend.
+  function normalizeEgyptPhone(raw) {
+    let d = raw.replace(/[^0-9]/g, '');
+    if (d.startsWith('0020')) d = d.slice(4);
+    else if (d.startsWith('20') && d.length === 12) d = d.slice(2);
+    if (d.length === 10 && d[0] === '1') d = '0' + d;
+    return d;
+  }
+
+  function setSubmitButtonsState(disabled, text) {
+    ['submitBtn', 'stickySubmitBtn'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) { btn.disabled = disabled; btn.textContent = text; }
+    });
+  }
+
   // ملاحظة: مفيش باكند متصل حالياً (Google Sheet). الطلب بيتبعت مباشرة عبر واتساب.
   async function submitCheckout() {
     if (isSubmitting) return;
@@ -319,7 +342,7 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
     isSubmitting = true;
 
     const name     = document.getElementById('fname').value.trim();
-    const phone    = toWesternDigits(document.getElementById('fphone').value.trim());
+    const phone    = normalizeEgyptPhone(toWesternDigits(document.getElementById('fphone').value.trim()));
     const govCode  = document.getElementById('fgov').value;
     const govOther = document.getElementById('fgovOther').value.trim();
     const address  = document.getElementById('faddress').value.trim();
@@ -364,8 +387,7 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
     }
 
     hideSendError();
-    const btn = document.getElementById('submitBtn');
-    btn.disabled = true; btn.textContent = "Sending...";
+    setSubmitButtonsState(true, "Sending...");
 
     const subtotal = cartSubtotal();
     const shipping = shippingFee(subtotal, govCode);
@@ -415,7 +437,8 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
       fbp, fbc,
       pageUrl: window.location.href,
       userAgent: navigator.userAgent,
-      contentIds
+      contentIds,
+      cartItems: cart   // raw cart snapshot so the server can recompute the price and detect tampering
     };
 
     // Local backup before any send attempt, so if the tab closes or the network
@@ -427,7 +450,7 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
     if (result.ok) {
       clearPendingOrder(orderId);
       sessionStorage.setItem('lastOrder', JSON.stringify({
-        id: result.orderId || orderId, items: cart, subtotal, shipping, total
+        id: result.orderId || orderId, items: cart, subtotal, shipping, total, flagged: result.flagged
       }));
       clearCart();
       window.location.href = 'thank-you.html?id=' + (result.orderId || orderId);
@@ -436,7 +459,7 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
 
     reportFailure(orderPayload, result.reason || 'unknown');
     showSendError(waMessage);
-    btn.disabled = false; btn.textContent = "Confirm Order";
+    setSubmitButtonsState(false, "Confirm Order");
     isSubmitting = false;
   }
 
@@ -461,7 +484,7 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
       });
       const json = await res.json();
       if (json && json.status === 'success') {
-        return { ok: true, orderId: json.orderId };
+        return { ok: true, orderId: json.orderId, flagged: !!json.flagged };
       }
       return { ok: false, reason: 'server_rejected: ' + JSON.stringify(json) };
     } catch (e) {
@@ -548,7 +571,8 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
           sessionStorage.setItem('lastOrder', JSON.stringify({
             id: result.orderId || pending.payload.orderId,
             items: getCart(), subtotal: pending.payload.subtotal,
-            shipping: pending.payload.shipping, total: pending.payload.total
+            shipping: pending.payload.shipping, total: pending.payload.total,
+            flagged: result.flagged
           }));
           clearCart();
           window.location.href = 'thank-you.html?id=' + (result.orderId || pending.payload.orderId);
