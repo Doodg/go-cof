@@ -46,13 +46,13 @@
       container.innerHTML = pageItems.map(r => `
         <div class="review-card">
           ${starsHTML(r.rating)}
-          <div class="review-title">${escapeHTML(r.title)}</div>
+          ${r.title ? `<div class="review-title">${escapeHTML(r.title)}</div>` : ''}
           <p class="review-body">${escapeHTML(r.body)}</p>
           <div class="review-meta">
             <div class="review-avatar">${escapeHTML(initials(r.name))}</div>
             <div>
               <div class="review-name">${escapeHTML(r.name)}</div>
-              <div class="review-date">${escapeHTML(r.date)}</div>
+              ${r.date ? `<div class="review-date">${escapeHTML(r.date)}</div>` : ''}
             </div>
           </div>
         </div>
