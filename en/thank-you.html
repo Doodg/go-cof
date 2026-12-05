@@ -155,16 +155,20 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
     const purchaseFlagKey = 'tesla_purchase_sent_' + purchaseEventId;
     if (typeof fbq !== 'undefined' && !sessionStorage.getItem(purchaseFlagKey)) {
       const numItems = order.items.reduce((sum, i) => sum + i.qty, 0);
-      // If the server flagged this order (price check failed), don't send a normal
-      // browser Purchase — the value may be wrong. Send PurchaseFlagged instead,
-      // with the same event_id the server used in doPost (apps-script.gs), so Meta
-      // treats them as one matched event (pixel + CAPI), not two separate ones.
+      // We don't send a real browser Purchase until the team confirms the order in
+      // the sheet — that happens later, server-side (handleStatusEdit in
+      // apps-script.gs) when someone sets the "حالة الطلب" column to "تم التأكيد",
+      // so fake/test orders never get reported as real sales. Here we only send a
+      // custom "OrderPlaced" event (unconfirmed purchase intent), or PurchaseFlagged
+      // if the server flagged this order (price check failed) — with the same
+      // event_id the server used in doPost, so Meta treats them as one matched
+      // event (pixel + CAPI), not two separate ones.
       if (order.flagged) {
         fbq('trackCustom', 'PurchaseFlagged', {
           value: order.total, currency: 'EGP', content_type: 'product', num_items: numItems
         }, { eventID: purchaseEventId });
       } else {
-        fbq('track', 'Purchase', {
+        fbq('trackCustom', 'OrderPlaced', {
           value: order.total, currency: 'EGP', content_type: 'product', num_items: numItems
         }, { eventID: purchaseEventId });
       }
