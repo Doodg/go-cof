@@ -311,11 +311,7 @@ nav {
 .gov-option.checked { border-color: var(--olive); background: var(--cream-alt); color: var(--olive); }
 .gov-options.error .gov-option { border-color: var(--red); }
 .gov-note { font-size: 0.78rem; color: var(--text-faint); margin-top: 8px; }
-.payment-fixed {
-  display: flex; align-items: center; gap: 10px;
-  width: 100%; background: var(--cream-alt); border: 1.5px solid var(--border); border-radius: 8px;
-  padding: 13px 16px; font-size: 1rem; font-weight: 700; color: var(--olive); box-sizing: border-box;
-}
+.payment-plain { margin: 0; font-size: 1rem; font-weight: 700; color: var(--olive); }
 
 /* ---------- Toast ---------- */
 .cart-toast {
