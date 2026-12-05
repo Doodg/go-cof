@@ -123,11 +123,23 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
       </div>
       <div class="form-group">
         <label>المحافظة</label>
-        <select id="fgov">
-          <option value="">اختر المحافظة</option>
-          <option value="cairo">القاهرة</option><option value="giza">الجيزة</option><option value="other">أخرى</option>
-        </select>
-        <div class="field-error-msg" id="fgov-error">من فضلك اختر المحافظة</div>
+        <div class="gov-options" id="fgovOptions">
+          <label class="gov-option" data-value="cairo">
+            <input type="radio" name="fgovRadio" value="cairo">
+            <span>القاهرة</span>
+          </label>
+          <label class="gov-option" data-value="giza">
+            <input type="radio" name="fgovRadio" value="giza">
+            <span>الجيزة</span>
+          </label>
+          <label class="gov-option" data-value="other">
+            <input type="radio" name="fgovRadio" value="other">
+            <span>محافظة أخرى</span>
+          </label>
+        </div>
+        <input type="hidden" id="fgov" value="">
+        <p class="gov-note">التوصيل متاح حالياً للقاهرة والجيزة بسعر شحن ثابت — باقي المحافظات التوصيل متاح برضو وهنأكدلك رسوم الشحن على واتساب بعد الطلب</p>
+        <div class="field-error-msg" id="fgov-error">اختار القاهرة أو الجيزة أو محافظة أخرى</div>
       </div>
       <div class="form-group" id="fgovOtherWrap" style="display:none;">
         <label>اسم المحافظة</label>
@@ -265,12 +277,21 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
     }
   }
 
-  const govSelect = document.getElementById('fgov');
+  const govHidden = document.getElementById('fgov');
+  const govOptionsWrap = document.getElementById('fgovOptions');
   const govOtherWrap = document.getElementById('fgovOtherWrap');
   const govOtherInput = document.getElementById('fgovOther');
-  govSelect.addEventListener('change', () => {
-    govOtherWrap.style.display = govSelect.value === 'other' ? 'block' : 'none';
-    updateSummary();
+  govOptionsWrap.querySelectorAll('input[name="fgovRadio"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      govHidden.value = radio.value;
+      govOptionsWrap.querySelectorAll('.gov-option').forEach(opt => {
+        opt.classList.toggle('checked', opt.dataset.value === radio.value);
+      });
+      govOptionsWrap.classList.remove('error');
+      document.getElementById('fgov-error').classList.remove('show');
+      govOtherWrap.style.display = radio.value === 'other' ? 'block' : 'none';
+      updateSummary();
+    });
   });
   govOtherInput.addEventListener('input', () => {
     // حروف عربي/إنجليزي ومسافات بس — نشيل أي أرقام أو رموز أول بأول
@@ -350,10 +371,12 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
     // حقل فخ (Honeypot) — مخفي عن العملاء الحقيقيين، لو اتملى معناه إن اللي بيبعت بوت
     const honeypot = document.getElementById('fwebsite').value.trim();
 
-    ['fname','fphone','fgov','fgovOther','faddress'].forEach(id => {
+    ['fname','fphone','fgovOther','faddress'].forEach(id => {
       document.getElementById(id).classList.remove('error');
       document.getElementById(id + '-error').classList.remove('show');
     });
+    document.getElementById('fgovOptions').classList.remove('error');
+    document.getElementById('fgov-error').classList.remove('show');
 
     const phoneClean = phone.replace(/[^0-9]/g, '');
     const phoneValid = /^01[0-2,5]\d{8}$/.test(phoneClean);
@@ -372,7 +395,7 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
     let firstInvalid = null;
     fields.forEach(f => {
       if (!f.valid) {
-        const el = document.getElementById(f.id);
+        const el = f.id === 'fgov' ? document.getElementById('fgovOptions') : document.getElementById(f.id);
         el.classList.add('error');
         document.getElementById(f.id + '-error').classList.add('show');
         if (!firstInvalid) firstInvalid = el;
@@ -393,7 +416,8 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
     const shipping = shippingFee(subtotal, govCode);
     const total = subtotal + (shipping || 0);
     const orderId = Math.floor(100000 + Math.random() * 900000);
-    const govText = govCode === 'other' ? govOther : document.getElementById('fgov').selectedOptions[0].text;
+    const GOV_LABELS = { cairo: 'القاهرة', giza: 'الجيزة' };
+    const govText = govCode === 'other' ? govOther : GOV_LABELS[govCode];
 
     const contentIds = cart.map(i => i.id).filter(Boolean);
 
@@ -594,7 +618,7 @@ src="https://www.facebook.com/tr?id=805047072376148&ev=PageView&noscript=1"
   }
   checkPendingOrders();
 
-  ['fname','fphone','fgov','faddress'].forEach(id => {
+  ['fname','fphone','faddress'].forEach(id => {
     const el = document.getElementById(id);
     el.addEventListener('input', () => {
       el.classList.remove('error');
