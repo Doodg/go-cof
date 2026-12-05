@@ -300,6 +300,17 @@ nav {
 .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--olive); }
 .form-group textarea { resize: vertical; min-height: 80px; }
 .form-note { text-align: center; font-size: 0.78rem; color: var(--text-faint); margin-top: 12px; }
+.gov-options { display: flex; gap: 10px; flex-wrap: wrap; }
+.gov-option {
+  flex: 1 1 auto; min-width: 90px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--white); border: 1.5px solid var(--border); border-radius: 8px;
+  padding: 13px 10px; font-size: 0.95rem; font-weight: 700; color: var(--text);
+  cursor: pointer; transition: border-color .2s, background .2s; text-align: center;
+}
+.gov-option input[type="radio"] { width: 18px; height: 18px; accent-color: var(--olive); flex-shrink: 0; }
+.gov-option.checked { border-color: var(--olive); background: var(--cream-alt); color: var(--olive); }
+.gov-options.error .gov-option { border-color: var(--red); }
+.gov-note { font-size: 0.78rem; color: var(--text-faint); margin-top: 8px; }
 .payment-fixed {
   display: flex; align-items: center; gap: 10px;
   width: 100%; background: var(--cream-alt); border: 1.5px solid var(--border); border-radius: 8px;
